@@ -30,7 +30,7 @@ from .timeutil import fmt_local, local_to_utc, next_allowed_time, to_local, utcn
 # own calling form ("Person to Call", "Call on Behalf of", "Phone Number to Call", "Date and Time To Call").
 FIELD_ALIASES: dict[str, list[str]] = {
     "candidate_id": ["candidate_id", "candidate_ref", "candidate_code", "id", "ref", "reference", "emp_id",
-                     "employee_id", "sr_no", "s_no"],
+                     "employee_id", "sr_no", "s_no", "ams_id"],
     "phone_number": ["phone_number", "phone", "mobile", "mobile_number", "mobile_no", "phone_no",
                      "contact_number", "contact_no", "contact", "phone_number_to_call", "number_to_call"],
     "candidate_name": ["candidate_name", "name", "candidate", "full_name", "person_to_call"],
@@ -40,7 +40,7 @@ FIELD_ALIASES: dict[str, list[str]] = {
     "pending_documents": ["pending_documents", "pending_document_names", "pending_document", "pending_docs",
                           "documents", "docs", "doc", "reason_for_calling", "reason_for_call", "call_reason"],
     "whatsapp_message_date": ["whatsapp_message_date", "message_date", "msg_date", "whatsapp_date",
-                              "whatsapp_message_date_date"],
+                              "whatsapp_message_date_date", "person_notified_on"],
     "call_datetime": ["call_datetime", "call_date_time", "scheduled_call_datetime", "scheduled_datetime",
                       "schedule", "call_schedule", "date_and_time_to_call", "date_time_to_call",
                       "call_date_and_time"],

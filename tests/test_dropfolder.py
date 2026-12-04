@@ -230,6 +230,36 @@ def test_clients_form_export_is_fed_to_the_agent_and_called_at_each_rows_time(dr
     assert final["Meera Shah"]["AI Call Agent Persona"] == "Kajal"  # their columns come back unchanged
 
 
+EXPORT = ("ams_id,agent_persona,call_category,person_to_call,phone_number,person_notified_on,reason_for_calling,"
+          "call_on_behalf_of,date_time_to_call")  # the client's real export: one candidate per file, day first
+
+
+def test_clients_real_export_column_names_are_recognised():
+    sheet = read_sheet((EXPORT + "\n4100001,Kajal,Insuff,Test Person,9876511171,03-12-2026,Address Proof,"
+                        "Test Team,04-12-2026 15:00\n").encode(), "test_person_4100001.csv")
+    got = {field: sheet.headers[idx] for field, idx in sheet.mapping.items()}
+    assert got == {"candidate_id": "ams_id", "candidate_name": "person_to_call", "phone_number": "phone_number",
+                   "whatsapp_message_date": "person_notified_on", "pending_documents": "reason_for_calling",
+                   "hiring_company": "call_on_behalf_of", "call_datetime": "date_time_to_call"}
+    # a single record can't show its own date order (03-12 and 04-12 read both ways): the setting decides
+    assert detect_date_order(sheet, "dmy") == "dmy" and detect_date_order(sheet, "mdy") == "mdy"
+
+
+def test_clients_real_export_is_called_at_its_own_day_first_time(drop):
+    now = datetime.now(LOCAL_TZ)
+    later = now + timedelta(days=1)
+    row = (f'4100001,Kajal,Insuff,Test Person,9876511171,{now:%d-%m-%Y},Address Proof,Test Team,'
+           f'"{later:%d-%m-%Y} 15:00"')
+    _upload(drop, "test_person_4100001.csv", EXPORT + "\n" + row + "\n")
+    assert dropfolder.poll_drop()["campaigns"] == 1
+    got = load_campaign(_campaign_for("test_person_4100001.csv"))["rows"][0]
+    assert got["status"] == "scheduled" and got["candidate_id"] == "4100001"
+    assert got["slot"] == f"{later:%Y-%m-%d} 15:00"
+    assert got["agent_variables"] == {"name": "Test Person", "phone_number": "9876511171",
+                                      "Name_of_Hiring_company": "Test Team", "pending_document_names": "Address Proof",
+                                      "whatsapp_message_date": f"{now:%d-%m-%Y}"}
+
+
 def test_dates_are_read_the_way_each_file_writes_them(drop):
     later = datetime.now(LOCAL_TZ) + timedelta(days=3)
     day_first = f"Kajal,Pending documents,Day First,PAN,ABC,25/11/2026,9876511164,{later:%d/%m/%Y},05:00pm"
